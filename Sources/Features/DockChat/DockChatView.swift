@@ -420,11 +420,17 @@ struct DockChatView: View {
         .animation(.easeInOut(duration: 0.25), value: look)
         .background {
             if theme.isGlass {
+                // `glassEffect` is not in the macOS 14 SDK: `#available` cannot gate
+                // it, so the symbol is hidden from older compilers (MacOS26Shims.swift).
+                #if compiler(>=6.2)
                 if #available(macOS 26.0, *) {
                     Color.clear.glassEffect(.regular, in: shape)
                 } else {
                     shape.fill(.ultraThinMaterial)
                 }
+                #else
+                shape.fill(.ultraThinMaterial)
+                #endif
             }
         }
     }
@@ -636,7 +642,7 @@ struct DockHistory: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight($0) }
+                .compatOnGeometryChange(for: CGFloat.self, { $0.size.height }, action: { contentHeight($0) })
             }
             // Starts, and stays, at the bottom by the text box, like a chat.
             .defaultScrollAnchor(.bottom)

@@ -14,55 +14,78 @@ struct DockSessionList: View {
 
     static let width: CGFloat = 280
 
+    /// Split out of `body`: written inline, Xcode 15.4's type checker times out on it.
+    private func rowAnimation(index: Int) -> Animation? {
+        if reduceMotion { return nil }
+        let delay: Double = shown ? Double(index) * 0.025 : 0
+        return Animation.spring(response: 0.36, dampingFraction: 0.82).delay(delay)
+    }
+
     var body: some View {
         let rows = rowsInOrder
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                Group {
-                    switch row {
-                    case .header(let title):
-                        Text(title)
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.4))
-                            .lineLimit(1)
-                            .padding(.horizontal, 10)
-                            .padding(.top, index == 0 ? 2 : 8)
-                            .padding(.bottom, 2)
-                    case .session(let target):
-                        DockSessionRow(target: target,
-                                       selected: target.id == model.selected?.id,
-                                       subtitle: model.subtitle(for: target)) {
-                            model.pick(target.id)
-                        }
-                    }
-                }
-                // One after another, from the top.
-                .opacity(shown ? 1 : 0)
-                .offset(y: shown ? 0 : 6)
-                .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.82)
-                    .delay(shown ? Double(index) * 0.025 : 0), value: shown)
+                rowView(row, index: index)
+                    // One after another, from the top.
+                    .opacity(shown ? 1 : 0)
+                    .offset(y: shown ? 0 : 6)
+                    .animation(rowAnimation(index: index), value: shown)
             }
         }
         .padding(6)
         .frame(width: Self.width, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.black.opacity(0.82))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-                .background {
-                    if #available(macOS 26.0, *) {
-                        Color.clear.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-                }
-        }
+        .background { cardBackground }
         .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
         .padding(12)
         // Grows out of the arrow, at its bottom right.
         .scaleEffect(shown ? 1 : 0.9, anchor: .bottomTrailing)
         .opacity(shown ? 1 : 0)
-        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: shown)
+        .animation(cardAnimation, value: shown)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // The pieces below are split out of `body` only because Xcode 15.4's type
+    // checker times out on the whole expression.
+    private var cardAnimation: Animation? {
+        reduceMotion ? nil : Animation.spring(response: 0.3, dampingFraction: 0.8)
+    }
+
+    @ViewBuilder
+    private func rowView(_ row: Row, index: Int) -> some View {
+        switch row {
+        case .header(let title):
+            Text(title)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.4))
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.top, index == 0 ? 2 : 8)
+                .padding(.bottom, 2)
+        case .session(let target):
+            DockSessionRow(target: target,
+                           selected: target.id == model.selected?.id,
+                           subtitle: model.subtitle(for: target)) {
+                model.pick(target.id)
+            }
+        }
+    }
+
+    private var cardBackground: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return shape
+            .fill(Color.black.opacity(0.82))
+            .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+            .background { cardGlass(shape) }
+    }
+
+    @ViewBuilder
+    private func cardGlass(_ shape: RoundedRectangle) -> some View {
+        // `glassEffect` is not in the macOS 14 SDK: `#available` cannot gate it.
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            Color.clear.glassEffect(.regular, in: shape)
+        }
+        #endif
     }
 
     private enum Row {

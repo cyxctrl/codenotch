@@ -39,7 +39,12 @@ struct DockChatComposer: NSViewRepresentable {
         // No Writing Tools button, no grey predicted text: macOS hangs its
         // Apple Intelligence swirl on any text view it can, and in a pill
         // this small it read as a Siri button sitting in the message.
+        // `writingToolsBehavior` is absent from the macOS 14 SDK (Xcode 15.4,
+        // Swift 5.10), so `#available` alone cannot gate it: the compiler must
+        // not see the symbol. Xcode 16's macOS 15 SDK ships with Swift 6.0.
+        #if compiler(>=6.0)
         if #available(macOS 15.1, *) { text.writingToolsBehavior = .none }
+        #endif
         text.inlinePredictionType = .no
         text.isContinuousSpellCheckingEnabled = false
         text.isGrammarCheckingEnabled = false

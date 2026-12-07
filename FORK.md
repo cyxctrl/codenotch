@@ -9,6 +9,13 @@
 3. 关闭 Sparkle 更新，并给出一个 ad-hoc 签名、可分发给朋友的 universal 包。
 
 写入时的基线：`upstream/main = 8d27091`（`v1.26.0`，`CURRENT_PROJECT_VERSION` 28）。
+
+**2026-12-07 同步至 `upstream/main = 64fcbe3`（v1.28.0）**：`git rebase --onto upstream/main 8d27091 main`，
+7 个 fork commit 顺利落到新基点，唯一冲突在 `Tests/UsageBandTests.swift`（函数签名改名 + macOS 26 skip guard），
+取 fork 侧解决。upstream 1.27 新增 Codedock 功能用到 `writingToolsBehavior`（macOS 15 SDK）、
+`glassEffect`（macOS 26 SDK）、类型检查超时等，均按现有 `MacOS26Shims.swift` 惯例修复：
+`#if compiler(>=6.2)` / `#if compiler(>=6.0)` 守卫 + 拆解过大 body。
+`make build` → BUILD SUCCEEDED；`make test` → **2943 tests / 25 skipped / 0 failures**。
 这份文档只记**现在为什么这样写**和**下次同步时怎么判断**。
 
 ## 目录
